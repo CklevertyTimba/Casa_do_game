@@ -1,0 +1,24 @@
+ICONES PERSONALIZADOS
+=====================
+
+O mais facil e usar o menu "Icones" da propria aplicacao para os carregar.
+Tambem podes colocar aqui os ficheiros a mao. O sistema usa-os automaticamente.
+Se um ficheiro nao existir, aparece o emoji de reserva.
+
+Formatos aceites: .svg  .png  .webp  .jpg
+(se houver varios formatos do mesmo nome, usa por esta ordem: svg, png, webp, jpg)
+
+Tamanho recomendado: quadrado, PNG com fundo transparente, 128x128 ou maior.
+
+NOME DO FICHEIRO   ONDE APARECE                              EMOJI DE RESERVA
+ball               Menu do site e cabecalho da TV            (bola)
+tv                 Botao "Modo TV" no menu                   (televisao)
+trophy             Campeao / lider                           (trofeu)
+attack             Melhor ataque                             (espadas)
+defense            Melhor defesa                             (escudo)
+bigwin             Maior goleada                             (explosao)
+flag               Epoca encerrada (bandeira de chegada)     (bandeira)
+lock               Aviso de epoca bloqueada                  (cadeado)
+
+Exemplo: para trocar a bola, guarda o ficheiro como  public/icons/ball.png
+Depois faz Ctrl + F5 no browser.

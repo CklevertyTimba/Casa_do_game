@@ -1,0 +1,190 @@
+/* =====================================================================
+   Casa do Game · identidade visual
+   Azul-marinho (confiança) + verde-relvado (acção) + dourado (destaque).
+   Carregado DEPOIS do Bootstrap: redefine as cores e os componentes dele.
+   ===================================================================== */
+:root {
+    --cg-navy-950: #071120;
+    --cg-navy-900: #0A1628;
+    --cg-navy-800: #0F2240;
+    --cg-navy-700: #16335F;
+
+    --cg-green-700: #096A41;
+    --cg-green-600: #0B7A4B;
+    --cg-green-500: #12A06A;
+    --cg-green-100: #DDF3E8;
+
+    --cg-gold-500: #F5B301;
+    --cg-gold-100: #FEF3C7;
+
+    --cg-ink:   #0F172A;
+    --cg-muted: #5B6B82;
+    --cg-line:  #E3E9F1;
+    --cg-bg:    #F2F5F9;
+    --cg-radius: 14px;
+
+    --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bs-body-color: #0F172A;
+    --bs-body-color-rgb: 15, 23, 42;
+    --bs-body-bg: #F2F5F9;
+    --bs-body-bg-rgb: 242, 245, 249;
+    --bs-secondary-color: #5B6B82;
+    --bs-border-color: #E3E9F1;
+    --bs-primary: #0B7A4B;
+    --bs-primary-rgb: 11, 122, 75;
+    --bs-link-color: #0B7A4B;
+    --bs-link-color-rgb: 11, 122, 75;
+    --bs-link-hover-color: #096A41;
+    --bs-link-hover-color-rgb: 9, 106, 65;
+}
+
+body { -webkit-font-smoothing: antialiased; }
+.bg-light { background-color: var(--cg-bg) !important; }
+body.bg-light {
+    background-image: radial-gradient(1100px 380px at 50% -220px, rgba(18, 160, 106, .12), transparent);
+    background-repeat: no-repeat;
+}
+h1, h2, h3, h4, .h1, .h2, .h3, .h4 { letter-spacing: -.015em; font-weight: 700; }
+a { text-underline-offset: .18em; }
+
+/* ----- Barra de navegação ----- */
+.cg-navbar {
+    --bs-navbar-color: rgba(255, 255, 255, .78);
+    --bs-navbar-hover-color: #fff;
+    --bs-navbar-active-color: #fff;
+    --bs-navbar-brand-color: #fff;
+    --bs-navbar-brand-hover-color: #fff;
+    background: linear-gradient(100deg, var(--cg-navy-900) 0%, var(--cg-navy-800) 62%, #0E3B4C 100%);
+    border-bottom: 3px solid var(--cg-green-500);
+    box-shadow: 0 8px 24px rgba(10, 22, 40, .18);
+}
+.cg-navbar .navbar-brand { font-weight: 700; letter-spacing: -.01em; }
+.cg-navbar .nav-link { font-weight: 500; border-radius: 8px; }
+.cg-navbar .nav-link:hover { background: rgba(255, 255, 255, .08); }
+.cg-navbar .nav-link.active { background: rgba(18, 160, 106, .30); }
+.dropdown-menu-dark { background: var(--cg-navy-800); border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; }
+.dropdown-menu-dark .dropdown-item:hover { background: rgba(18, 160, 106, .25); }
+
+/* ----- Cartões, listas, alertas ----- */
+.card {
+    border: 1px solid var(--cg-line);
+    border-radius: var(--cg-radius);
+    box-shadow: 0 1px 2px rgba(10, 22, 40, .05), 0 10px 28px rgba(10, 22, 40, .04);
+}
+.card.shadow-sm { box-shadow: 0 1px 2px rgba(10, 22, 40, .05), 0 10px 28px rgba(10, 22, 40, .04) !important; }
+.card-header { background: transparent; border-bottom: 1px solid var(--cg-line); font-weight: 600; }
+.list-group { --bs-list-group-border-color: var(--cg-line); }
+.alert { border-radius: 12px; }
+.alert-info { --bs-alert-color: #0B5136; --bs-alert-bg: #E6F4EE; --bs-alert-border-color: #BFE4D3; }
+
+/* ----- Botões ----- */
+.btn { border-radius: 10px; font-weight: 600; }
+.btn-primary {
+    --bs-btn-color: #fff; --bs-btn-bg: #0B7A4B; --bs-btn-border-color: #0B7A4B;
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #096A41; --bs-btn-hover-border-color: #085F3A;
+    --bs-btn-active-color: #fff; --bs-btn-active-bg: #085F3A; --bs-btn-active-border-color: #07553A;
+    --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #0B7A4B; --bs-btn-disabled-border-color: #0B7A4B;
+    --bs-btn-focus-shadow-rgb: 18, 160, 106;
+}
+.btn-success {
+    --bs-btn-bg: #0B7A4B; --bs-btn-border-color: #0B7A4B;
+    --bs-btn-hover-bg: #096A41; --bs-btn-hover-border-color: #085F3A;
+    --bs-btn-active-bg: #085F3A; --bs-btn-active-border-color: #07553A;
+    --bs-btn-disabled-bg: #0B7A4B; --bs-btn-disabled-border-color: #0B7A4B;
+    --bs-btn-focus-shadow-rgb: 18, 160, 106;
+}
+.btn-outline-primary, .btn-outline-success {
+    --bs-btn-color: #0B7A4B; --bs-btn-border-color: #0B7A4B;
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0B7A4B; --bs-btn-hover-border-color: #0B7A4B;
+    --bs-btn-active-color: #fff; --bs-btn-active-bg: #096A41; --bs-btn-active-border-color: #096A41;
+    --bs-btn-focus-shadow-rgb: 18, 160, 106;
+}
+.btn-dark {
+    --bs-btn-bg: #0F2240; --bs-btn-border-color: #0F2240;
+    --bs-btn-hover-bg: #16335F; --bs-btn-hover-border-color: #16335F;
+    --bs-btn-active-bg: #0A1628; --bs-btn-active-border-color: #0A1628;
+}
+.btn-outline-dark {
+    --bs-btn-color: #0F2240; --bs-btn-border-color: #0F2240;
+    --bs-btn-hover-bg: #0F2240; --bs-btn-hover-border-color: #0F2240;
+    --bs-btn-active-bg: #0A1628; --bs-btn-active-border-color: #0A1628;
+}
+
+/* ----- Selos ----- */
+.badge { font-weight: 600; letter-spacing: .01em; }
+.text-bg-primary, .text-bg-success { background-color: #0B7A4B !important; color: #fff !important; }
+.text-bg-dark { background-color: #0F2240 !important; color: #fff !important; }
+.text-bg-secondary { background-color: #64748B !important; color: #fff !important; }
+.text-bg-info { background-color: #0E7490 !important; color: #fff !important; }
+.text-bg-warning { background-color: #F5B301 !important; color: #0F172A !important; }
+
+/* ----- Formulários ----- */
+.form-control, .form-select { border-radius: 10px; border-color: #D5DEEA; }
+.form-control:focus, .form-select:focus {
+    border-color: var(--cg-green-500);
+    box-shadow: 0 0 0 .22rem rgba(18, 160, 106, .18);
+}
+.form-check-input:checked { background-color: #0B7A4B; border-color: #0B7A4B; }
+.form-check-input:focus { border-color: var(--cg-green-500); box-shadow: 0 0 0 .22rem rgba(18, 160, 106, .18); }
+.nav-pills { --bs-nav-pills-link-active-bg: #0B7A4B; --bs-nav-link-color: #0F2240; --bs-nav-link-hover-color: #0B7A4B; }
+.nav-pills .nav-link { border-radius: 999px; font-weight: 600; }
+
+/* ----- Tabelas ----- */
+.table thead th { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 650; }
+.table-light { --bs-table-bg: #F6F8FB; --bs-table-color: #5B6B82; --bs-table-border-color: #E3E9F1; }
+.table-dark { --bs-table-bg: #0F2240; --bs-table-color: #fff; --bs-table-border-color: rgba(255, 255, 255, .08); }
+.table-warning { --bs-table-bg: #FEF3C7; --bs-table-color: #0F172A; --bs-table-hover-bg: #FDE9A8; --bs-table-hover-color: #0F172A; --bs-table-border-color: #F6DE8D; }
+.table-hover > tbody > tr:hover > * { --bs-table-hover-bg: #F1F6FB; }
+
+/* Pódio: uma barra de cor à esquerda nos 3 primeiros */
+.pos-1 > td:first-child { box-shadow: inset 4px 0 0 #F5B301; }
+.pos-2 > td:first-child { box-shadow: inset 4px 0 0 #94A3B8; }
+.pos-3 > td:first-child { box-shadow: inset 4px 0 0 #C2763C; }
+
+/* ----- Palavra-passe: mostrar/esconder, medidor e requisitos ----- */
+.pw-toggle { display: inline-flex; align-items: center; padding-inline: .75rem; }
+.pw-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pw-caps { color: #92400E; font-weight: 600; }
+.pw-meter-bar { height: 6px; background: #E3E9F1; border-radius: 99px; overflow: hidden; }
+.pw-meter-bar > span { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .2s ease, background-color .2s ease; }
+.pw-meter-label { font-weight: 600; min-height: 1.2em; }
+.pw-checklist li { color: #5B6B82; padding-left: 1.5rem; position: relative; line-height: 1.7; }
+.pw-checklist li::before { content: '○'; position: absolute; left: 0; color: #94A3B8; }
+.pw-checklist li.ok { color: #0B7A4B; }
+.pw-checklist li.ok::before { content: '✓'; color: #0B7A4B; font-weight: 700; }
+.pw-match.ok { color: #0B7A4B; }
+.pw-match.bad { color: #B91C1C; }
+
+/* ----- Botão da Google e separador "ou" ----- */
+.btn-google { background: #fff; border: 1px solid #DADCE0; color: #3C4043; font-weight: 600; }
+.btn-google:hover, .btn-google:focus { background: #F8F9FA; border-color: #C6C9CC; color: #202124; }
+.auth-divider { display: flex; align-items: center; gap: .75rem; color: #6B7A90; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: #E3E9F1; }
+
+/* ----- Código de 6 números ----- */
+.code-input { letter-spacing: .5em; font-weight: 700; font-size: 1.6rem; text-indent: .5em; }
+
+/* ----- Botão do WhatsApp ----- */
+.btn-whatsapp { background: #075E54; border: 1px solid #075E54; color: #fff; font-weight: 600; }
+.btn-whatsapp:hover, .btn-whatsapp:focus { background: #054D44; border-color: #054D44; color: #fff; }
+.btn-whatsapp svg { color: #25D366; }
+
+/* ----- Zonas da classificação (mata-mata) ----- */
+.zone-badge { font-weight: 600; font-size: .7rem; border-radius: 999px; padding: .2rem .55rem; white-space: nowrap; }
+.zone-badge-final { background: #FEF3C7; color: #7A5200; border: 1px solid #F5B301; }
+.zone-badge-ko { background: #E0EEFF; color: #1D4F91; border: 1px solid #93C5FD; }
+.zone-final > td:first-child { box-shadow: inset 4px 0 0 #F5B301; }
+.zone-ko > td:first-child { box-shadow: inset 4px 0 0 #60A5FA; }
+
+/* ----- Diagrama do mata-mata ----- */
+.bk-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1rem; }
+.bk-title { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 650; color: #5B6B82; margin-bottom: .5rem; }
+.bk-match { border: 1px solid #E3E9F1; border-radius: 12px; padding: .5rem; margin-bottom: .75rem; background: #fff; }
+.bk-label { font-size: .72rem; color: #5B6B82; margin: 0 .35rem .25rem; }
+.bk-row { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem .5rem; border-radius: 8px; }
+.bk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-score { font-weight: 700; }
+.bk-win { background: #E6F6EE; font-weight: 700; }
+.bk-lose { color: #64748B; }
+.bk-tbd { color: #5B6B82; font-style: italic; }
+@media (max-width: 767.98px) { .bk-grid { grid-auto-flow: row; } }

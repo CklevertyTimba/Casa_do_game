@@ -1,0 +1,85 @@
+/* ===== Casa do Game: ajustes responsivos ===== */
+
+html { scroll-padding-top: 4.5rem; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+
+.navbar { padding-top: max(.5rem, env(safe-area-inset-top)); }
+
+/* Números alinhados nas tabelas */
+.table-standings { font-variant-numeric: tabular-nums; }
+
+/* Fotos de jogadores, logos de equipas e ícones */
+.avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--bs-secondary-bg); }
+.avatar-fallback {
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 600; color: var(--bs-secondary-color);
+}
+.avatar-lg { width: 96px; height: 96px; }
+.team-logo { object-fit: contain; flex-shrink: 0; vertical-align: middle; }
+.team-logo-lg { width: 64px; height: 64px; }
+.icon { object-fit: contain; vertical-align: -.2em; }
+.icon-fallback { line-height: 1; }
+
+/* Lista de jogos: casa | resultado | fora */
+.fixture {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: .75rem;
+}
+.fixture-team {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.fixture-team.home { text-align: right; }
+.fixture-score { min-width: 4.5rem; text-align: center; }
+
+/* Telemóvel */
+@media (max-width: 575.98px) {
+    /* Evita o zoom automático do iPhone ao tocar num campo */
+    .form-control, .form-select { font-size: 16px; }
+
+    /* Alvos de toque maiores */
+    .btn-sm { padding: .45rem .8rem; font-size: .9rem; }
+
+    /* Tabelas que viram "cartões" em ecrãs pequenos */
+    .table-stack thead { display: none; }
+    .table-stack tbody tr {
+        display: block;
+        padding: .75rem 1rem;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+    .table-stack tbody tr:last-child { border-bottom: 0; }
+    .table-stack tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: .25rem 0;
+        border: 0;
+        text-align: right !important;
+    }
+    .table-stack tbody td::before {
+        content: attr(data-label);
+        color: var(--bs-secondary-color);
+        font-size: .85rem;
+        text-align: left;
+        flex-shrink: 0;
+    }
+    .table-stack tbody td.td-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: .5rem;
+        padding-top: .6rem;
+    }
+    .table-stack tbody td.td-actions::before { content: none; }
+    .table-stack tbody td.td-actions > div { justify-content: flex-start !important; }
+    .table-stack tbody td.td-empty { justify-content: center; text-align: center !important; }
+    .table-stack tbody td.td-empty::before { content: none; }
+}
+
+/* Linhas da classificação clicáveis (abrem o histórico do jogador) */
+.row-link { cursor: pointer; }
+.row-link:hover .fw-semibold { text-decoration: underline; }
