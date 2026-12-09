@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Season;
 use App\Support\CurrentHouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,11 @@ class HouseSettingsController extends Controller
 {
     public function edit(): View
     {
-        return view('house.edit', ['house' => CurrentHouse::get()]);
+        return view('house.edit', [
+            'house'         => CurrentHouse::get(),
+            'seasons'       => Season::orderByDesc('id')->get(['id', 'name', 'closed_at']),
+            'currentSeason' => Season::current(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse

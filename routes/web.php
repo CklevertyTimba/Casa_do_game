@@ -18,6 +18,7 @@ use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SeasonController;
 use App\Http\Controllers\StandingsController;
+use App\Http\Controllers\StandingsExportController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TvController;
 use App\Http\Middleware\EnsureHouseAdmin;
@@ -146,6 +147,7 @@ Route::prefix('c/{house}')
         // ---- Área de gestão: administradores DESTA casa (com email confirmado) ----
         Route::middleware(['auth', EnsureHouseAdmin::class])->group(function () {
             Route::resource('players', PlayerController::class)->except('show');
+            Route::get('standings/export', [StandingsExportController::class, 'show'])->name('standings.export');
 
             Route::resource('seasons', SeasonController::class)->except(['index', 'show']);
             Route::post('seasons/{season}/activate', [SeasonController::class, 'activate'])->name('seasons.activate');
