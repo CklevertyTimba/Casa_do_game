@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Support\Email;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        $request->merge(['email' => Email::normalize($request->input('email'))]);
+
         $credentials = $request->validate([
             'email'    => ['required', 'email'],
             'password' => ['required'],

@@ -19,6 +19,31 @@
                         <button type="submit" class="btn btn-primary">Reenviar email</button>
                     </form>
 
+                    <hr class="my-4">
+                    <p class="small text-muted mb-2">Escreveste o email errado?</p>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#fixEmail">Corrigir o email</button>
+                    <div id="fixEmail" class="collapse {{ $errors->any() ? 'show' : '' }} text-start mt-3">
+                        <form action="{{ route('verification.change') }}" method="POST" data-once>
+                            @csrf
+                            @if ($errors->any())
+                                <div class="alert alert-danger py-2 small">
+                                    @foreach ($errors->unique() as $error)
+                                        <div>{{ $error }}</div>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <div class="mb-3">
+                                <label for="fix_email" class="form-label">Email correcto</label>
+                                <input type="email" id="fix_email" name="email" class="form-control" value="{{ old('email') }}" required autocomplete="email">
+                            </div>
+                            <div class="mb-3">
+                                <label for="fix_password" class="form-label">A tua palavra-passe</label>
+                                <input type="password" id="fix_password" name="current_password" class="form-control" required autocomplete="current-password">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Corrigir e reenviar</button>
+                        </form>
+                    </div>
+
                     <p class="small text-muted mt-3 mb-0">
                         Não encontras o email? Vê também a pasta de spam.
                     </p>

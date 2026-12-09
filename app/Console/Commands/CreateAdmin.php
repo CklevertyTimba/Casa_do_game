@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Console\Commands;
+use App\Support\Email;
 
 use App\Models\House;
 use App\Models\User;
@@ -21,7 +22,7 @@ class CreateAdmin extends Command
     public function handle(): int
     {
         $name      = $this->option('name')  ?: $this->ask('Nome');
-        $email     = $this->option('email') ?: $this->ask('Email');
+        $email     = Email::normalize($this->option('email') ?: $this->ask('Email'));
         $houseName = $this->option('house') ?: $this->ask('Nome da casa de jogo');
 
         $password = $this->option('password');

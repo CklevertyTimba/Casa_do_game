@@ -79,6 +79,11 @@
                             <div class="d-grid">
                                 <button type="submit" class="btn btn-primary">Criar conta</button>
                             </div>
+
+                            <p class="small text-muted text-center mt-3 mb-0">
+                                Ao criar a conta aceitas os <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener">Termos</a>
+                                e a <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener">Política de Privacidade</a>.
+                            </p>
                         </form>
                     @endif
 

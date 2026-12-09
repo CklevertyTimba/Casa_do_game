@@ -22,7 +22,7 @@ class VerificationMailer
 
         // Em desenvolvimento (MAIL_MAILER=log) o email não sai do computador:
         // mostramos o link no ecrã para poderes testar sem servidor de email.
-        if (config('mail.default') === 'log') {
+        if (config('mail.default') === 'log' && app()->environment('local')) {
             session()->flash('dev_link', $url);
         }
 

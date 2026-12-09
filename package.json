@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "@popperjs/core": "^2.11.8",
-        "boostrap": "^2.0.0"
+        "boostrap": "^2.0.0",
+        "sweetalert2": "^11.26.26"
     }
 }

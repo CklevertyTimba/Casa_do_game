@@ -86,12 +86,18 @@
                     @unless ($isAdmin || $isSuper)
                         <a href="{{ route('home') }}" class="btn btn-sm btn-outline-light">A minha casa</a>
                     @endunless
-                    <span class="navbar-text small d-none d-xl-inline">{{ auth()->user()->name }}</span>
+                    <a href="{{ route('account.show') }}" class="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-2"
+                       title="As definições da tua conta" aria-label="A minha conta: {{ auth()->user()->name }}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>
+                        </svg>
+                        <span class="text-truncate" style="max-width: 9rem;">{{ auth()->user()->name }}</span>
+                    </a>
                     <form action="{{ route('logout') }}" method="POST" class="d-inline">
                         @csrf
                         <button type="submit" class="btn btn-sm btn-outline-secondary">Sair</button>
                     </form>
-               @else
+                @else
                     <a href="{{ route('login') }}" class="btn btn-sm btn-primary">Entrar</a>
                 @endauth
             </div>
@@ -144,5 +150,9 @@
 <script src="{{ asset('js/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('js/password.js') }}" defer></script>
 <script>window.bootstrap || document.write('<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"><\/script>')</script>
+    <footer class="text-center small text-muted py-4">
+        <a href="{{ route('legal.terms') }}" class="text-muted">Termos</a> ·
+        <a href="{{ route('legal.privacy') }}" class="text-muted">Privacidade</a>
+    </footer>
 </body>
 </html>

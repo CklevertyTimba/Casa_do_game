@@ -31,8 +31,9 @@
     </nav>
 
     <div class="pf-user">
-        <div class="pf-user-name">{{ auth()->user()->name }}</div>
-        <div class="pf-user-email">{{ auth()->user()->email }}</div>
+        <a href="{{ route('account.show') }}" class="pf-user-name d-block" style="text-decoration: none; color: inherit;"
+           title="As definições da tua conta">{{ auth()->user()->name }}</a>
+        <div class="pf-user-email mb-2">{{ auth()->user()->email }}</div>
         <form action="{{ route('logout') }}" method="POST">
             @csrf
             <button type="submit" class="pf-logout"><x-pf-icon name="logout" :size="16" /> Sair</button>

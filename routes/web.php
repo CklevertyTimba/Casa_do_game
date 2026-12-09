@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailVerificationController;
@@ -79,6 +80,13 @@ Route::middleware('auth')->group(function () {
     Route::post('confirmar-email/reenviar', [EmailVerificationController::class, 'send'])
         ->middleware('throttle:3,1')
         ->name('verification.send');
+    Route::post('confirmar-email/corrigir', [EmailVerificationController::class, 'change'])
+        ->middleware('throttle:5,1')
+        ->name('verification.change');
+
+    Route::get('conta', [AccountController::class, 'show'])->name('account.show');
+    Route::put('conta/email', [AccountController::class, 'updateEmail'])->middleware('throttle:5,1')->name('account.email');
+    Route::put('conta/palavra-passe', [AccountController::class, 'updatePassword'])->middleware('throttle:5,1')->name('account.password');
 });
 
 // O link que chega por email (assinado, por isso não precisa de sessão iniciada)
@@ -86,6 +94,12 @@ Route::get('confirmar-email/{id}/{hash}', [EmailVerificationController::class, '
     ->middleware(['signed', 'throttle:6,1'])
     ->whereNumber('id')
     ->name('verification.verify');
+
+// O link que chega ao NOVO email quando alguém muda de email (assinado)
+Route::get('conta/email/{id}/{hash}', [AccountController::class, 'confirmEmail'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->whereNumber('id')
+    ->name('account.email.confirm');
 
 /*
 |--------------------------------------------------------------------------
@@ -162,3 +176,7 @@ Route::prefix('c/{house}')
             });
         });
     });
+
+// Páginas legais (públicas)
+Route::view('termos', 'legal.terms')->name('legal.terms');
+Route::view('privacidade', 'legal.privacy')->name('legal.privacy');

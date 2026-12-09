@@ -1,2 +1,10 @@
 User-agent: *
-Disallow:
+Disallow: /plataforma
+Disallow: /configurar-plataforma
+Disallow: /conta
+Disallow: /login
+Disallow: /registar
+Disallow: /esqueci-a-senha
+Disallow: /confirmar-email
+Disallow: /auth/
+Disallow: /c/*/tv/data

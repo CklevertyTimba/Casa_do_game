@@ -1,6 +1,9 @@
 <?php
 
 namespace App\Http\Controllers;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\GoogleLinkedNotification;
+use App\Support\SafeMail;
 
 use App\Exceptions\GoogleAuthException;
 use App\Models\House;
@@ -93,6 +96,8 @@ class GoogleAuthController extends Controller
 
                 $user->google_id = $profile['sub'];
                 $user->save();
+
+                SafeMail::attempt(fn () => Notification::route('mail', $user->email)->notify(new GoogleLinkedNotification()));
             }
         }
 

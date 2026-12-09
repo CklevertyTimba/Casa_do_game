@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Notifications\PasswordChangedNotification;
+use App\Support\SafeMail;
 
 use App\Models\User;
 use App\Notifications\PasswordResetCodeNotification;
@@ -158,6 +160,8 @@ class PasswordResetController extends Controller
             $user->email_verified_at = $user->email_verified_at ?? now();
             $user->save();
 
+            SafeMail::attempt(fn () => Notification::route('mail', $user->email)->notify(new PasswordChangedNotification()));
+
             // Termina as sessões que já estivessem abertas com a palavra-passe antiga.
             if (Schema::hasTable('sessions')) {
                 DB::table('sessions')->where('user_id', $user->id)->delete();
@@ -184,8 +188,9 @@ class PasswordResetController extends Controller
 
         $code = $this->codes->issue($user);
 
-        // Em desenvolvimento (MAIL_MAILER=log) mostramos o código no ecrã.
-        if (config('mail.default') === 'log') {
+        // Só no teu computador (APP_ENV=local) com MAIL_MAILER=log mostramos o código no ecrã.
+        // Em produção NUNCA: quem pedisse a recuperação de uma conta alheia veria o código.
+        if (config('mail.default') === 'log' && app()->environment('local')) {
             session()->flash('dev_code', $code);
         }
 

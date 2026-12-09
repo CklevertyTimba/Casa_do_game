@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Support\Email;
+use App\Rules\ValidEmail;
 
 use App\Models\House;
 use App\Models\User;
@@ -25,6 +27,8 @@ class RegisterController extends Controller
      */
     public function store(Request $request, VerificationMailer $mailer): RedirectResponse
     {
+        $request->merge(['email' => Email::normalize($request->input('email'))]);
+
         abort_if($this->mode() === 'closed', 403, 'Os registos estão fechados de momento.');
 
         // Campo-armadilha: as pessoas não o vêem, os robôs preenchem-no.
@@ -35,7 +39,7 @@ class RegisterController extends Controller
         $rules = [
             'house_name' => ['required', 'string', 'min:3', 'max:100'],
             'name'       => ['required', 'string', 'max:100'],
-            'email'      => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email'      => ['required', 'email:rfc', 'max:255', new ValidEmail(), 'unique:users,email'],
             'password'   => ['required', 'string', new StrongPassword(), 'confirmed'],
         ];
 

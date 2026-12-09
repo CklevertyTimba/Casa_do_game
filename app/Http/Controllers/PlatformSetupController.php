@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Rules\ValidEmail;
 
 use App\Exceptions\PlatformAdminAlreadyExists;
 use App\Services\PlatformAdminService;
@@ -41,7 +42,7 @@ class PlatformSetupController extends Controller
 
         $data = $request->validate([
             'name'     => ['required', 'string', 'max:100'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email'    => ['required', 'email:rfc', 'max:255', new ValidEmail(), 'unique:users,email'],
             'password' => ['required', 'string', new StrongPassword(10), 'confirmed'],
         ], [
             'name.required'      => 'Escreve o teu nome.',

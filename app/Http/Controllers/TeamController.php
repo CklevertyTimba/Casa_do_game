@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Rules\ValidEmail;
 
 use App\Models\Invitation;
 use App\Models\User;
@@ -43,7 +44,7 @@ class TeamController extends Controller
         $house = CurrentHouse::get();
 
         $data = $request->validate([
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['required', 'email:rfc', 'max:255', new ValidEmail()],
         ], [
             'email.required' => 'Escreve o email da pessoa que queres convidar.',
             'email.email'    => 'O email não é válido.',

@@ -1,6 +1,11 @@
 <?php
 
 namespace App\Providers;
+use App\Http\Middleware\SecurityHeaders;
+use App\Support\Https;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Support\Facades\URL;
 
 use App\Support\CurrentHouse;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -17,6 +22,20 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // ----- Produção: proxies de confiança, HTTPS e cabeçalhos de segurança -----
+        if ($proxies = config('casa.trusted_proxies')) {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
+        if (Https::enabled()) {
+            URL::forceScheme('https');
+            config(['session.secure' => true]);
+        }
+
+        if (! $this->app->runningInConsole()) {
+            $this->app->make(HttpKernel::class)->pushMiddleware(SecurityHeaders::class);
+        }
+
         // @admin ... @endadmin: só aparece a quem gere ESTA casa de jogo.
         Blade::if('admin', function () {
             $house = CurrentHouse::get();
