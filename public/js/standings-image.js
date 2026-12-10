@@ -222,6 +222,24 @@
         if (shareBtn) { shareBtn.disabled = on; }
     }
 
+    // A partilha de ficheiros só existe em ligações seguras (HTTPS) e em aparelhos que a suportam.
+    var canShareFiles = false;
+    try {
+        canShareFiles = !!(navigator.canShare && navigator.share &&
+            navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] }));
+    } catch (e) { canShareFiles = false; }
+
+    // Sem partilha de ficheiros: a imagem fica guardada no aparelho e oferecemos o WhatsApp com o link da classificação.
+    function shareFallback(data) {
+        msg.className = 'small mt-3 text-muted';
+        msg.textContent = 'Imagem guardada no teu aparelho. Este navegador só abre a partilha de ficheiros numa ligação segura (HTTPS). ' +
+            'Abre o WhatsApp e escolhe a imagem da galeria. ';
+        var a = document.createElement('a');
+        a.href = 'https://wa.me/?text=' + encodeURIComponent('Classificação ' + data.house + ' · ' + data.season + '\n' + data.link);
+        a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Abrir o WhatsApp com o link da classificação';
+        msg.appendChild(a);
+    }
+
     function run(format, share) {
         busy(true); say('A gerar a imagem…');
 
@@ -237,14 +255,16 @@
                 var url = URL.createObjectURL(out.blob);
                 preview.src = url; preview.classList.remove('d-none');
 
-                if (share) {
+                if (share && canShareFiles) {
                     var file = new File([out.blob], name, { type: out.blob.type });
                     return navigator.share({ files: [file], title: out.data.house + ' · ' + out.data.season }).then(function () { say('Pronto.'); });
                 }
 
                 var a = document.createElement('a');
                 a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-                say('Imagem pronta (' + name + '). Se o download não começar, carrega e segura na imagem abaixo para a guardar.');
+
+                if (share) { shareFallback(out.data); }
+                else { say('Imagem pronta (' + name + '). Se o download não começar, carrega e segura na imagem abaixo para a guardar.'); }
             })
             .catch(function (e) {
                 if (e && e.name === 'AbortError') { say(''); return; }   // fechou a janela de partilha
@@ -255,13 +275,10 @@
 
     buttons.forEach(function (b) { b.addEventListener('click', function () { run(b.getAttribute('data-format'), false); }); });
 
-    // "Partilhar" só aparece onde o aparelho deixa partilhar ficheiros (telemóveis).
-    if (shareBtn && navigator.canShare && navigator.share) {
-        try {
-            if (navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) {
-                shareBtn.classList.remove('d-none');
-                shareBtn.addEventListener('click', function () { run('png', true); });
-            }
-        } catch (e) { /* sem partilha */ }
+    // "Partilhar": sempre visível no telemóvel/tablet; no computador só quando o aparelho deixa partilhar ficheiros.
+    var isTouch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (shareBtn && (canShareFiles || isTouch)) {
+        shareBtn.classList.remove('d-none');
+        shareBtn.addEventListener('click', function () { run('png', true); });
     }
 })();
