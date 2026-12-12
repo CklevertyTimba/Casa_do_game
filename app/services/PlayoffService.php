@@ -5,21 +5,23 @@ namespace App\Services;
 use App\Models\Fixture;
 use App\Models\Player;
 use App\Models\Season;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Fase regular -> sorteio -> mata-mata -> final -> temporada encerrada.
+ * Fase regular -> sorteio -> quartos de final -> semi-finais (2 rodadas) -> final -> temporada encerrada.
  *
- *  - 1.º lugar vai directo à final; o 2.º ao 5.º disputam o mata-mata.
- *  - Rodada 1: dois jogos sorteados entre o 2.º e o 5.º.  Meia-final: os dois vencedores.
- *  - Final: 1.º lugar x vencedor da meia-final. Depois da final a temporada encerra sozinha.
- *  - Com menos jogadores a estrutura encolhe (ver draw()).
- *  - Os jogos de cada rodada só são criados quando a anterior acaba.
+ *  - Os 8 melhores da tabela (mínimo 4) entram no mata-mata; o sorteio coloca-os ao acaso nas 8 vagas.
+ *  - Com menos de 8, os melhores classificados têm "folga" nos quartos (passam directo).
+ *  - Quartos e final: jogo único (pénaltis se empatar).
+ *  - Semi-final: 2 rodadas. Cada rodada dá pontos como na liga (vitória 3, empate 1 cada). Soma-se as duas;
+ *    se ficarem iguais depois da rodada 2, decidem os pénaltis.
+ *  - Os jogos de cada fase só são criados quando a anterior acaba. Depois da final a temporada encerra sozinha.
  */
 class PlayoffService
 {
-    public const DIRECT_TO_FINAL = 1;
-    public const KNOCKOUT_SLOTS  = 4;
+    public const MAX_PLAYERS = 8;
+    public const MIN_PLAYERS = 4;
     public const CHAMPION_SCREEN_MINUTES = 15;
 
     private const RANK = [
@@ -97,7 +99,7 @@ class PlayoffService
 
     private function storeQualifiers(Season $season): void
     {
-        $table = $this->standings->table($season)->take(self::DIRECT_TO_FINAL + self::KNOCKOUT_SLOTS);
+        $table = $this->standings->table($season)->take(self::MAX_PLAYERS);
 
         $season->qualifiers()->delete();
 
@@ -105,7 +107,7 @@ class PlayoffService
             $season->qualifiers()->create([
                 'player_id' => $row->player_id,
                 'position'  => $row->position,
-                'role'      => $row->position === 1 ? 'final' : 'knockout',
+                'role'      => 'knockout',
             ]);
         }
     }
@@ -123,10 +125,8 @@ class PlayoffService
     }
 
     /**
-     * Sorteia o mata-mata.
-     *  - 4 jogadores (2.º a 5.º): sorteio ao acaso de 2 jogos.
-     *  - 3 jogadores: o 2.º fica isento, jogam 3.º x 4.º.   - 2 jogadores: meia-final 2.º x 3.º.
-     *  - 1 jogador: final directa 1.º x 2.º.
+     * Sorteia as 8 vagas dos quartos. Os melhores classificados ficam com a folga quando há menos de 8.
+     * Os lugares ficam guardados no registo do sorteio (pares 1-2, 3-4, 5-6, 7-8 = jogos dos quartos).
      */
     public function draw(Season $season, bool $redraw = false): void
     {
@@ -135,31 +135,48 @@ class PlayoffService
                 $season->fixtures()->where('stage', '!=', Fixture::STAGE_REGULAR)->delete();
             }
 
-            $qualifiers = $season->qualifiers()->get();
-            $finalist   = $qualifiers->firstWhere('role', 'final');
-            $order      = $qualifiers->where('role', 'knockout')->sortBy('position')->pluck('player_id')
-                ->map(fn ($id) => (int) $id)->values()->all();
-            $k = count($order);
+            $ids   = $season->qualifiers()->orderBy('position')->pluck('player_id')->map(fn ($id) => (int) $id)->values()->all();
+            $seats = $this->buildSeats($ids);
 
-            if ($k === 4) {
-                $order = $this->shuffle($order);
-                $this->make($season, Fixture::STAGE_R1, $order[0], $order[1], 1);
-                $this->make($season, Fixture::STAGE_R1, $order[2], $order[3], 1);
-            } elseif ($k === 3) {
-                $this->make($season, Fixture::STAGE_R1, $order[1], $order[2], 1);
-            } elseif ($k === 2) {
-                $this->make($season, Fixture::STAGE_SEMI, $order[0], $order[1], 2);
-            } elseif ($k === 1 && $finalist) {
-                $this->make($season, Fixture::STAGE_FINAL, (int) $finalist->player_id, $order[0], 3);
+            for ($i = 0; $i < 4; $i++) {
+                $a = $seats[2 * $i];
+                $b = $seats[2 * $i + 1];
+
+                if ($a && $b) {
+                    $this->make($season, Fixture::STAGE_R1, $a, $b, $i + 1, null);
+                }
             }
 
             $log   = $season->playoff_draw ?? [];
-            $log[] = ['at' => now()->toIso8601String(), 'redraw' => $redraw, 'order' => $order];
+            $log[] = ['at' => now()->toIso8601String(), 'redraw' => $redraw, 'seats' => $seats];
 
             $season->update(['playoffs_drawn_at' => now(), 'playoff_draw' => $log]);
         });
 
         $this->advance($season->refresh());
+    }
+
+    /** @param int[] $ids jogadores por ordem de classificação (1.º, 2.º, ...) @return array<int, int|null> 8 lugares */
+    private function buildSeats(array $ids): array
+    {
+        $byes  = self::MAX_PLAYERS - count($ids);
+        $seats = array_fill(0, 8, null);
+        $pairs = $this->shuffle([0, 1, 2, 3]);
+
+        // Os melhores classificados ficam sozinhos num jogo (folga), em jogos escolhidos ao acaso.
+        foreach (array_slice($pairs, 0, $byes) as $k => $pair) {
+            $seats[2 * $pair + random_int(0, 1)] = $ids[$k];
+        }
+
+        $rest = $this->shuffle(array_slice($ids, $byes));
+        $next = 0;
+
+        foreach (array_slice($pairs, $byes) as $pair) {
+            $seats[2 * $pair]     = $rest[$next++];
+            $seats[2 * $pair + 1] = $rest[$next++];
+        }
+
+        return $seats;
     }
 
     /** Cancela o mata-mata: apaga jogos e qualificados e volta ao modo normal. */
@@ -188,6 +205,15 @@ class PlayoffService
         return $items;
     }
 
+    /** @return array<int, int|null> os 8 lugares do último sorteio */
+    public function seats(Season $season): array
+    {
+        $log  = $season->playoff_draw ?? [];
+        $last = end($log) ?: null;
+
+        return $last['seats'] ?? [];
+    }
+
     // ------------------------------------------------------------------ rodadas
 
     /** Um resultado não se altera se a fase seguinte já foi jogada. */
@@ -201,10 +227,10 @@ class PlayoffService
             ->contains(fn (Fixture $f) => (self::RANK[$f->stage] ?? 0) > $rank);
     }
 
-    /** Cria a meia-final e a final quando já se sabe quem joga, e encerra a temporada depois da final. */
+    /** Cria as semi-finais e a final quando já se sabe quem joga, e encerra a temporada depois da final. */
     public function advance(Season $season): void
     {
-        for ($i = 0; $i < 6; $i++) {
+        for ($i = 0; $i < 8; $i++) {
             if (! DB::transaction(fn () => $this->step($season))) {
                 break;
             }
@@ -215,34 +241,49 @@ class PlayoffService
 
     private function step(Season $season): bool
     {
-        $qualifiers = $season->qualifiers()->get();
-        $finalist   = $qualifiers->firstWhere('role', 'final');
-        $ko         = $qualifiers->where('role', 'knockout')->sortBy('position')->values();
-        $k          = $ko->count();
+        $seats = $this->seats($season);
 
-        $fx    = $season->fixtures()->where('stage', '!=', Fixture::STAGE_REGULAR)->orderBy('id')->get()->groupBy('stage');
-        $r1    = $fx->get(Fixture::STAGE_R1, collect())->values();
-        $semi  = $fx->get(Fixture::STAGE_SEMI, collect())->first();
-        $final = $fx->get(Fixture::STAGE_FINAL, collect())->first();
+        if (count($seats) !== 8) {
+            return false;
+        }
+
+        $fx      = $season->fixtures()->where('stage', '!=', Fixture::STAGE_REGULAR)->orderBy('id')->get();
+        $quarter = $fx->where('stage', Fixture::STAGE_R1)->keyBy('slot');
+        $semi    = $fx->where('stage', Fixture::STAGE_SEMI)->groupBy('slot');
+        $final   = $fx->firstWhere('stage', Fixture::STAGE_FINAL);
+
+        // Vencedores dos quartos (quem tem folga passa directo).
+        $winners = [];
+        for ($i = 0; $i < 4; $i++) {
+            $a = $seats[2 * $i];
+            $b = $seats[2 * $i + 1];
+            $winners[$i] = ($a && $b) ? $quarter->get($i + 1)?->winnerId() : ($a ?: $b);
+        }
 
         $changed = false;
 
-        if ($k >= 3 && $r1->isNotEmpty() && $r1->every(fn (Fixture $f) => $f->winnerId())) {
-            $w    = $r1->map(fn (Fixture $f) => $f->winnerId())->values();
-            $pair = $k === 4 ? [$w[0], $w[1]] : [(int) $ko[0]->player_id, $w[0]];
+        foreach ([[1, 0, 1], [2, 2, 3]] as [$slot, $x, $y]) {
+            if ($winners[$x] && $winners[$y]) {
+                $legs = $semi->get($slot, collect());
 
-            $changed = $this->ensure($season, Fixture::STAGE_SEMI, $semi, $pair[0], $pair[1], 2) || $changed;
+                foreach ([1 => [$winners[$x], $winners[$y]], 2 => [$winners[$y], $winners[$x]]] as $leg => [$home, $away]) {
+                    $changed = $this->ensure($season, Fixture::STAGE_SEMI, $legs->firstWhere('leg', $leg), $home, $away, $slot, $leg) || $changed;
+                }
+            }
         }
 
-        if ($finalist && $semi && $semi->winnerId()) {
-            $changed = $this->ensure($season, Fixture::STAGE_FINAL, $final, (int) $finalist->player_id, $semi->winnerId(), 3) || $changed;
+        $w1 = $this->tieResult($semi->get(1, collect()))['winner'];
+        $w2 = $this->tieResult($semi->get(2, collect()))['winner'];
+
+        if ($w1 && $w2) {
+            $changed = $this->ensure($season, Fixture::STAGE_FINAL, $final, $w1, $w2, 1, null) || $changed;
         }
 
         return $changed;
     }
 
     /** Garante que o jogo existe com estes dois jogadores (refaz-o se mudaram e ainda não foi jogado). */
-    private function ensure(Season $season, string $stage, ?Fixture $existing, int $home, int $away, int $round): bool
+    private function ensure(Season $season, string $stage, ?Fixture $existing, int $home, int $away, int $slot, ?int $leg): bool
     {
         if ($existing) {
             $same = (int) $existing->home_player_id === $home && (int) $existing->away_player_id === $away;
@@ -254,19 +295,21 @@ class PlayoffService
             $existing->delete();
         }
 
-        $this->make($season, $stage, $home, $away, $round);
+        $this->make($season, $stage, $home, $away, $slot, $leg);
 
         return true;
     }
 
-    private function make(Season $season, string $stage, int $home, int $away, int $round): Fixture
+    private function make(Season $season, string $stage, int $home, int $away, int $slot, ?int $leg): Fixture
     {
         $fixture = Fixture::create([
             'season_id'      => $season->id,
             'home_player_id' => $home,
             'away_player_id' => $away,
             'stage'          => $stage,
-            'round'          => $round,
+            'round'          => $leg ?? 1,
+            'slot'           => $slot,
+            'leg'            => $leg,
             'status'         => Fixture::STATUS_SCHEDULED,
         ]);
 
@@ -274,6 +317,109 @@ class PlayoffService
 
         return $fixture;
     }
+
+    // ------------------------------------------------------------------ semi-finais (2 rodadas)
+
+    /** @return array<int, int> pontos de cada jogador num jogo (vitória 3, empate 1 cada) */
+    private function legPoints(Fixture $f): array
+    {
+        $h = (int) $f->home_player_id;
+        $a = (int) $f->away_player_id;
+
+        if ($f->home_score > $f->away_score) {
+            return [$h => 3, $a => 0];
+        }
+
+        return $f->home_score < $f->away_score ? [$h => 0, $a => 3] : [$h => 1, $a => 1];
+    }
+
+    /**
+     * Resultado de uma semi-final: soma dos pontos das duas rodadas; se ficarem iguais, pénaltis da rodada 2.
+     *
+     * @return array{winner: ?int, pts: array<int,int>, played: int}
+     */
+    public function tieResult(Collection $legs): array
+    {
+        $legs   = $legs->sortBy('leg')->values();
+        $pts    = [];
+        $played = 0;
+
+        foreach ($legs as $f) {
+            if (! $f->isPlayed() || $f->home_score === null || $f->away_score === null) {
+                continue;
+            }
+
+            $played++;
+            foreach ($this->legPoints($f) as $pid => $p) {
+                $pts[$pid] = ($pts[$pid] ?? 0) + $p;
+            }
+        }
+
+        $winner = null;
+
+        if ($legs->count() === 2 && $played === 2 && count($pts) === 2) {
+            [$x, $y] = array_keys($pts);
+
+            if ($pts[$x] !== $pts[$y]) {
+                $winner = $pts[$x] > $pts[$y] ? $x : $y;
+            } else {
+                $l2 = $legs[1];
+
+                if ($l2->home_pens !== null && $l2->away_pens !== null && $l2->home_pens !== $l2->away_pens) {
+                    $winner = (int) ($l2->home_pens > $l2->away_pens ? $l2->home_player_id : $l2->away_player_id);
+                }
+            }
+        }
+
+        return ['winner' => $winner, 'pts' => $pts, 'played' => $played];
+    }
+
+    /** O que o formulário do resultado deve pedir: pénaltis quando empata ('draw'), só se os pontos ficarem iguais ('level') ou nunca. */
+    public function penHint(Fixture $f): array
+    {
+        if ($f->stage !== Fixture::STAGE_SEMI) {
+            return ['mode' => 'draw', 'h0' => 0, 'a0' => 0, 'blocked' => null];
+        }
+
+        if ((int) $f->leg === 1) {
+            return ['mode' => 'never', 'h0' => 0, 'a0' => 0, 'blocked' => null];
+        }
+
+        $leg1 = $f->season->fixtures()->where('stage', Fixture::STAGE_SEMI)->where('slot', $f->slot)->where('leg', 1)->first();
+
+        if (! $leg1 || ! $leg1->isPlayed()) {
+            return ['mode' => 'level', 'h0' => 0, 'a0' => 0, 'blocked' => 'Lança primeiro o resultado da rodada 1 desta semi-final.'];
+        }
+
+        $pts = $this->legPoints($leg1);
+
+        return [
+            'mode'    => 'level',
+            'h0'      => $pts[(int) $f->home_player_id] ?? 0,
+            'a0'      => $pts[(int) $f->away_player_id] ?? 0,
+            'blocked' => null,
+        ];
+    }
+
+    /** Estes golos exigem pénaltis? */
+    public function pensNeeded(Fixture $f, int $homeScore, int $awayScore): bool
+    {
+        $hint = $this->penHint($f);
+
+        if ($hint['mode'] === 'never') {
+            return false;
+        }
+
+        if ($hint['mode'] === 'draw') {
+            return $homeScore === $awayScore;
+        }
+
+        [$ph, $pa] = $homeScore > $awayScore ? [3, 0] : ($homeScore < $awayScore ? [0, 3] : [1, 1]);
+
+        return $hint['h0'] + $ph === $hint['a0'] + $pa;
+    }
+
+    // ------------------------------------------------------------------ jogadores apagados
 
     /** Se um dos jogadores foi apagado, o adversário passa (3-0). Se foram os dois, passa o melhor classificado. */
     public function walkoverIfNeeded(Fixture $fixture, Season $season): void
@@ -359,14 +505,15 @@ class PlayoffService
 
     // ------------------------------------------------------------------ TV
 
-    /** Que ecrã a TV mostra: bracket | final | champion | null (a classificação normal). */
+    /** Que ecrã a TV mostra: quarters | semis | finalists | champion | null (a classificação normal). */
     public function tvScreen(Season $season): ?string
     {
         if (! $season->playoffs_enabled || ! $season->playoffs_drawn_at) {
             return null;
         }
 
-        $final = $season->fixtures()->where('stage', Fixture::STAGE_FINAL)->first();
+        $fx    = $season->fixtures()->where('stage', '!=', Fixture::STAGE_REGULAR)->get();
+        $final = $fx->firstWhere('stage', Fixture::STAGE_FINAL);
 
         if ($final && $final->winnerId()) {
             $at = $final->played_at ?? $season->closed_at;
@@ -375,114 +522,185 @@ class PlayoffService
             return ($at && $at->gt(now()->subMinutes(self::CHAMPION_SCREEN_MINUTES))) ? 'champion' : null;
         }
 
-        return $final ? 'final' : 'bracket';
+        if ($final) {
+            return 'finalists';
+        }
+
+        return $fx->contains('stage', Fixture::STAGE_SEMI) ? 'semis' : 'quarters';
     }
 
-    /** Os 4 jogadores pela ordem em que saíram no último sorteio (para a TV os revelar). */
+    /** Os 8 lugares do último sorteio, pela ordem em que a TV os revela. */
     public function drawOrder(Season $season): array
     {
-        $log  = $season->playoff_draw ?? [];
-        $last = end($log) ?: null;
+        $seats = $this->seats($season);
 
-        if (! $last || empty($last['order'])) {
+        if (count($seats) !== 8) {
             return [];
         }
 
         $q = $season->qualifiers()->with('player')->get()->keyBy('player_id');
 
-        return collect($last['order'])->map(function ($id) use ($q) {
+        return collect($seats)->map(function ($id) use ($q) {
+            if (! $id) {
+                return ['name' => 'Folga', 'seed' => null, 'bye' => true];
+            }
+
             $row = $q->get($id);
 
-            return ['name' => $row?->player?->name ?? '—', 'seed' => (int) ($row->position ?? 0)];
+            return ['name' => $row?->player?->name ?? '—', 'seed' => (int) ($row->position ?? 0), 'bye' => false];
         })->values()->all();
     }
 
     // ------------------------------------------------------------------ diagrama
 
-    /** Dados do diagrama (Classificação e, mais tarde, TV). */
+    /** Tudo o que o diagrama (Classificação e TV) precisa, já pronto a desenhar. */
     public function bracket(Season $season): array
     {
         $q    = $season->qualifiers()->with('player')->get();
         $info = [];
 
         foreach ($q as $row) {
-            $info[(int) $row->player_id] = ['name' => $row->player?->name ?? '—', 'seed' => (int) $row->position];
-        }
-
-        $finalist = $q->firstWhere('role', 'final');
-        $ko       = $q->where('role', 'knockout')->sortBy('position')->values();
-        $k        = $ko->count();
-        $drawn    = $season->playoffs_drawn_at !== null;
-
-        $fx      = $season->fixtures()->where('stage', '!=', Fixture::STAGE_REGULAR)
-            ->with(['homePlayer', 'awayPlayer'])->orderBy('id')->get()->groupBy('stage');
-        $r1      = $fx->get(Fixture::STAGE_R1, collect())->values();
-        $semi    = $fx->get(Fixture::STAGE_SEMI, collect())->first();
-        $finalFx = $fx->get(Fixture::STAGE_FINAL, collect())->first();
-
-        $side = function (?Fixture $f, string $which, ?int $hint, string $tbd) use ($info): array {
-            $pid    = $f ? (int) ($which === 'home' ? $f->home_player_id : $f->away_player_id) : $hint;
-            $winner = $f?->winnerId();
-            $fallback = $which === 'home' ? $f?->homePlayer?->name : $f?->awayPlayer?->name;
-
-            return [
-                'name'  => $pid ? ($info[$pid]['name'] ?? $fallback ?? '—') : $tbd,
-                'seed'  => $pid ? ($info[$pid]['seed'] ?? null) : null,
-                'score' => ($f && $f->isPlayed()) ? ($which === 'home' ? $f->home_score : $f->away_score) : null,
-                'win'   => $winner ? $winner === $pid : null,
-                'tbd'   => $pid === null,
-            ];
-        };
-
-        $match = function (?Fixture $f, string $label, ?int $home, string $homeTbd, ?int $away, string $awayTbd) use ($side): array {
-            return [
-                'label' => $label,
-                'home'  => $side($f, 'home', $home, $homeTbd),
-                'away'  => $side($f, 'away', $away, $awayTbd),
-                'pens'  => ($f && $f->home_pens !== null) ? "{$f->home_pens}–{$f->away_pens}" : null,
-            ];
-        };
-
-        $winnerOf = fn (?Fixture $f) => $f?->winnerId();
-        $rounds   = [];
-
-        if ($drawn) {
-            if ($k >= 3) {
-                $games = [];
-                foreach ($r1 as $i => $f) {
-                    $games[] = $match($f, 'Jogo ' . ($i + 1), null, '', null, '');
-                }
-                $rounds[] = ['key' => 'r1', 'title' => 'Rodada 1', 'matches' => $games];
-            }
-
-            if ($k >= 2) {
-                if ($k === 4) {
-                    $m = $match($semi, 'Meia-final', $winnerOf($r1->get(0)), 'Vencedor Jogo 1', $winnerOf($r1->get(1)), 'Vencedor Jogo 2');
-                } elseif ($k === 3) {
-                    $m = $match($semi, 'Meia-final', (int) $ko[0]->player_id, '', $winnerOf($r1->get(0)), 'Vencedor Jogo 1');
-                } else {
-                    $m = $match($semi, 'Meia-final', (int) $ko[0]->player_id, '', (int) $ko[1]->player_id, '');
-                }
-                $rounds[] = ['key' => 'semi', 'title' => 'Meia-final', 'matches' => [$m]];
-            }
-
-            $awayHint = $k >= 2 ? $winnerOf($semi) : ($k === 1 ? (int) $ko[0]->player_id : null);
-            $rounds[] = [
-                'key'     => 'final',
-                'title'   => 'Final',
-                'matches' => [$match($finalFx, 'Final', $finalist ? (int) $finalist->player_id : null, '', $awayHint, 'Vencedor da meia-final')],
+            $info[(int) $row->player_id] = [
+                'name' => $row->player?->name ?? '—',
+                'nick' => $row->player?->nickname,
+                'seed' => (int) $row->position,
             ];
         }
 
-        $championId = $finalFx?->winnerId();
+        $seats = $this->seats($season);
+        $drawn = $season->playoffs_drawn_at !== null && count($seats) === 8;
+
+        $fx    = $season->fixtures()->where('stage', '!=', Fixture::STAGE_REGULAR)->orderBy('id')->get();
+        $qFx   = $fx->where('stage', Fixture::STAGE_R1)->keyBy('slot');
+        $sFx   = $fx->where('stage', Fixture::STAGE_SEMI)->groupBy('slot');
+        $final = $fx->firstWhere('stage', Fixture::STAGE_FINAL);
+
+        $scoreOf = function (?Fixture $f, ?int $pid): ?int {
+            if (! $f || ! $pid || ! $f->isPlayed() || $f->home_score === null) {
+                return null;
+            }
+
+            return (int) $f->home_player_id === $pid ? $f->home_score : $f->away_score;
+        };
+
+        $side = function (?int $pid, ?int $score = null, ?bool $win = null) use ($info): array {
+            if ($pid === null) {
+                return ['name' => '', 'nick' => null, 'seed' => null, 'score' => null, 'win' => null, 'tbd' => true, 'bye' => false];
+            }
+
+            return [
+                'name'  => $info[$pid]['name'] ?? '—',
+                'nick'  => $info[$pid]['nick'] ?? null,
+                'seed'  => $info[$pid]['seed'] ?? null,
+                'score' => $score,
+                'win'   => $win,
+                'tbd'   => false,
+                'bye'   => false,
+            ];
+        };
+
+        $bye = ['name' => 'Folga', 'nick' => null, 'seed' => null, 'score' => null, 'win' => null, 'tbd' => false, 'bye' => true];
+
+        // pénaltis escritos do ponto de vista de $firstId ("4–3" = $firstId marcou 4)
+        $pensText = function (?Fixture $f, ?int $firstId): ?string {
+            if (! $f || ! $firstId || $f->home_pens === null) {
+                return null;
+            }
+
+            return (int) $f->home_player_id === $firstId ? "{$f->home_pens}–{$f->away_pens}" : "{$f->away_pens}–{$f->home_pens}";
+        };
+
+        // ----- quartos
+        $quarters = [];
+        $qwin     = [null, null, null, null];
+
+        for ($i = 0; $i < 4; $i++) {
+            $a = $drawn ? ($seats[2 * $i] ?? null) : null;
+            $b = $drawn ? ($seats[2 * $i + 1] ?? null) : null;
+
+            if ($a && $b) {
+                $f = $qFx->get($i + 1);
+                $w = $f?->winnerId();
+
+                $quarters[$i] = [
+                    'a'    => $side($a, $scoreOf($f, $a), $w ? $w === $a : null),
+                    'b'    => $side($b, $scoreOf($f, $b), $w ? $w === $b : null),
+                    'pens' => $pensText($f, $a),
+                ];
+                $qwin[$i] = $w;
+            } elseif ($a || $b) {
+                $quarters[$i] = ['a' => $side($a ?: $b, null, true), 'b' => $bye, 'pens' => null];
+                $qwin[$i]     = $a ?: $b;
+            } else {
+                $quarters[$i] = ['a' => $side(null), 'b' => $side(null), 'pens' => null];
+            }
+        }
+
+        // ----- semi-finais (2 rodadas)
+        $semis   = [];
+        $winners = [];
+
+        foreach ([1, 2] as $slot) {
+            $x    = $qwin[2 * ($slot - 1)];
+            $y    = $qwin[2 * ($slot - 1) + 1];
+            $legF = ($sFx->get($slot) ?? collect())->sortBy('leg')->values();
+            $tie  = $this->tieResult($legF);
+            $win  = $tie['winner'];
+            $legs = [];
+
+            foreach ([1, 2] as $n) {
+                $lf     = $legF->firstWhere('leg', $n);
+                $legs[] = [
+                    'played' => (bool) ($lf && $lf->isPlayed() && $lf->home_score !== null),
+                    'a'      => $scoreOf($lf, $x),
+                    'b'      => $scoreOf($lf, $y),
+                ];
+            }
+
+            $semis[] = [
+                'a'      => $side($x, $tie['played'] > 0 && $x ? ($tie['pts'][$x] ?? 0) : null, $win && $x ? $win === $x : null),
+                'b'      => $side($y, $tie['played'] > 0 && $y ? ($tie['pts'][$y] ?? 0) : null, $win && $y ? $win === $y : null),
+                'legs'   => $legs,
+                'pens'   => $pensText($legF->firstWhere('leg', 2), $x),
+                'winner' => $win,
+            ];
+            $winners[] = $win;
+        }
+
+        // ----- final
+        $f1 = $winners[0] ?? null;
+        $f2 = $winners[1] ?? null;
+        $fw = $final?->winnerId();
+
+        $fin = [
+            $side($f1, $scoreOf($final, $f1), $fw && $f1 ? $fw === $f1 : null),
+            $side($f2, $scoreOf($final, $f2), $fw && $f2 ? $fw === $f2 : null),
+        ];
+
+        $champion  = null;
+        $finalText = null;
+
+        if ($fw) {
+            $other      = $fw === $f1 ? $f2 : $f1;
+            $champion   = ['name' => $info[$fw]['name'] ?? '—', 'nick' => $info[$fw]['nick'] ?? null];
+            $oppName    = $other ? (($info[$other]['nick'] ?? null) ?: ($info[$other]['name'] ?? '—')) : '—';
+            $pens       = $pensText($final, $fw);
+            $finalText  = 'Final: ' . $champion['name'] . ' ' . $scoreOf($final, $fw) . '–' . $scoreOf($final, $other) . ' ' . $oppName
+                . ($pens ? " (pén. {$pens})" : '');
+        }
 
         return [
-            'drawn'     => $drawn,
-            'k'         => $k,
-            'prize'     => $season->prize,
-            'qualified' => $q->map(fn ($r) => ['position' => (int) $r->position, 'name' => $r->player?->name ?? '—', 'role' => $r->role])->values()->all(),
-            'rounds'    => $rounds,
-            'champion'  => $championId ? ($info[$championId]['name'] ?? '—') : null,
+            'drawn'      => $drawn,
+            'n'          => $q->count(),
+            'prize'      => $season->prize,
+            'qualified'  => $q->map(fn ($r) => ['position' => (int) $r->position, 'name' => $r->player?->name ?? '—'])->values()->all(),
+            'quarters'   => $quarters,
+            'qwin'       => array_map(fn ($id) => $side($id), $qwin),
+            'semis'      => $semis,
+            'fin'        => $fin,
+            'final'      => ['played' => (bool) $fw, 'pens' => $pensText($final, $f1)],
+            'champion'   => $champion,
+            'final_text' => $finalText,
         ];
     }
 }

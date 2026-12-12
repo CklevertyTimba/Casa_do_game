@@ -60,20 +60,16 @@ class TvController extends Controller
             return null;
         }
 
-        $bracket = $this->playoffs->bracket($season);
         $drawnAt = $season->playoffs_drawn_at;
 
         return [
             'screen'       => $this->playoffs->tvScreen($season),
-            'k'            => $bracket['k'],
             'prize'        => $season->prize,
-            'rounds'       => $bracket['rounds'],
-            'qualified'    => $bracket['qualified'],
-            'champion'     => $bracket['champion'],
+            'bracket'      => $this->playoffs->bracket($season),
             'draw_key'     => $drawnAt ? $season->id . '-' . $drawnAt->timestamp : null,
             'drawn_recent' => (bool) ($drawnAt && $drawnAt->gt(now()->subMinutes(10))),
             'draw_order'   => $this->playoffs->drawOrder($season),
-            'trophy'       => Icons::html('trophy', '🏆', 96),
+            'trophy_url'   => asset('images/trophy.png'),
         ];
     }
 

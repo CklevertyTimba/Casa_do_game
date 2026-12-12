@@ -112,10 +112,6 @@
         header { background: linear-gradient(90deg, rgba(18, 160, 106, .12), transparent 65%); }
         .panel { box-shadow: 0 12px 32px rgba(0, 0, 0, .28); }
         .p1 { background: linear-gradient(90deg, rgba(245, 179, 1, .18), rgba(245, 179, 1, .04)); }
-
-
-
-
         /* ===== ecrãs do mata-mata (sorteio, mata-mata, final, campeão) ===== */
         #po { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; padding: 3vh 3vw 4vh; overflow: hidden;
               background: radial-gradient(1200px 520px at 50% -160px, rgba(18, 160, 106, .20), transparent), var(--bg); }
@@ -202,6 +198,24 @@
             .po-front strong { font-size: clamp(14px, 4.6vw, 24px); max-width: 90%; text-align: center; overflow-wrap: anywhere; }
             .po-x { font-size: clamp(22px, 7vw, 40px); }
         }
+        /* ===== mata-mata de 8 jogadores ===== */
+        .po-svg { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+        .po-svg .bk-svg { width: min(100%, 1180px); max-height: 100%; height: auto; }
+        .po-ties { margin-top: 2vh; font-size: clamp(13px, 2.2vh, 24px); }
+        .po-center { align-self: center; margin-top: 2vh; }
+        .po-trophy-img { height: clamp(110px, 26vh, 260px); width: auto; }
+        .po-draw { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3vh 3vw; align-content: center; justify-items: center; }
+        .po-draw .po-card { width: min(17vw, 250px); height: min(17vh, 170px); }
+        .po-draw .po-back span { font-size: clamp(28px, 7vh, 72px); }
+        .po-draw .po-front strong { font-size: clamp(16px, min(3.4vh, 2.4vw), 36px); max-width: 90%; text-align: center; overflow-wrap: anywhere; }
+        .po-bye .po-front { border-color: var(--line); }
+        .po-bye .po-front strong { color: var(--muted); font-style: italic; }
+        @media (max-width: 900px), (max-aspect-ratio: 1/1) {
+            .po-draw { grid-template-columns: 1fr; gap: 2vh; }
+            .po-draw .po-card { width: 36vw; height: min(13vh, 30vw); }
+            .po-svg .bk-svg { width: 100%; }
+            .po-trophy-img { height: clamp(90px, 22vw, 150px); }
+        }
     </style>
 </head>
 <body>
@@ -209,7 +223,7 @@
 @if (! $season)
     <div class="msg">
         <p>Ainda não há nenhuma temporada.</p>
-        <p>Cria uma no painel de gestão para carregar  o ecrã .</p>
+        <p>Cria uma no painel de gestão para o ecrã de TV funcionar.</p>
     </div>
 @else
     <header>
@@ -250,13 +264,13 @@
         </div>
     </main>
 
-  
+    <div class="hint">Duplo clique para ecrã inteiro</div>
     <div id="po"></div>
 
     @php
         $tvIcons = [
             'flag'   => \App\Support\Icons::html('flag', '🏁', 32),
-            'trophy' => \App\Support\Icons::html('trophy', '🏆', 62),
+            'trophy' => \App\Support\Icons::html('trophy', '🏆', 32),
         ];
     @endphp
 
@@ -349,6 +363,8 @@
             }
         });
     </script>
+    <link rel="stylesheet" href="{{ asset('css/bracket.css') }}">
+    <script src="{{ asset('js/bracket.js') }}"></script>
     <script src="{{ asset('js/tv-playoffs.js') }}"></script>
 @endif
 

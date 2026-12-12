@@ -45,7 +45,7 @@
                     </thead>
                     <tbody>
                         @forelse ($table as $row)
-                            <tr class="row-link pos-{{ $row->position }} {{ $row->position === 1 ? 'table-warning' : '' }} {{ $season->playoffs_enabled && $row->position === 1 ? 'zone-final' : '' }} {{ $season->playoffs_enabled && $row->position >= 2 && $row->position <= 5 ? 'zone-ko' : '' }}"
+                            <tr class="row-link pos-{{ $row->position }} {{ $row->position === 1 ? 'table-warning' : '' }} {{ $season->playoffs_enabled && $row->position <= 8 ? 'zone-ko' : '' }}"
                                 data-href="{{ route('standings.player', ['player' => $row->player_id, 'season' => $season->id]) }}">
                                 <td class="fw-bold">{{ $row->position }}</td>
                                 <td class="text-start">
@@ -54,8 +54,8 @@
                                         <x-avatar :src="$row->display_photo_url" :name="$row->display_name" :size="34"
                                                   class="d-none d-sm-inline-flex" />
                                         <x-team-logo :src="$row->display_team_logo_url" :name="$row->display_team ?? ''" :size="26" />
-                                        @if ($season->playoffs_enabled && $row->position <= 5)
-                                            <span class="badge zone-badge {{ $row->position === 1 ? 'zone-badge-final' : 'zone-badge-ko' }}">{{ $row->position === 1 ? 'Final directa' : 'Mata-mata' }}</span>
+                                        @if ($season->playoffs_enabled && $row->position <= 8)
+                                            <span class="badge zone-badge zone-badge-ko">Mata-mata</span>
                                         @endif
                                         <span class="fw-semibold">{{ $row->display_name }}</span>
                                         @if ($row->display_nickname)

@@ -8,7 +8,7 @@
             <div>
                 @if ($phase === 'regular')
                     <strong>Fase regular em curso.</strong>
-                    As zonas são provisórias: o 1.º vai directo à final e o 2.º ao 5.º disputam o mata-mata.
+                    As zonas são provisórias: os 8 primeiros disputam o mata-mata.
                     @if ($season->ends_at) A fase termina a {{ $season->ends_at->format('d/m/Y') }}. @endif
                 @elseif ($phase === 'regular_ended')
                     <strong>Fase regular terminada.</strong> Tabela fechada, à espera do sorteio do mata-mata.

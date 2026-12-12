@@ -34,7 +34,7 @@ class Fixture extends Model
 
     protected $fillable = [
         'season_id', 'home_player_id', 'away_player_id', 'round',
-        'home_score', 'away_score', 'status', 'played_at', 'stage', 'home_pens', 'away_pens',
+        'home_score', 'away_score', 'status', 'played_at', 'stage', 'home_pens', 'away_pens', 'slot', 'leg',
     ];
 
     protected function casts(): array
@@ -45,6 +45,8 @@ class Fixture extends Model
             'away_score' => 'integer',
             'home_pens'  => 'integer',
             'away_pens'  => 'integer',
+            'slot'       => 'integer',
+            'leg'        => 'integer',
         ];
     }
 
@@ -91,8 +93,8 @@ class Fixture extends Model
     public static function stageLabelFor(string $stage): string
     {
         return match ($stage) {
-            self::STAGE_R1    => 'Rodada 1',
-            self::STAGE_SEMI  => 'Meia-final',
+            self::STAGE_R1    => 'Quartos de final',
+            self::STAGE_SEMI  => 'Semi-final',
             self::STAGE_FINAL => 'Final',
             default           => 'Fase regular',
         };
@@ -100,7 +102,9 @@ class Fixture extends Model
 
     public function stageLabel(): string
     {
-        return self::stageLabelFor((string) $this->stage);
+        $label = self::stageLabelFor((string) $this->stage);
+
+        return ($this->stage === self::STAGE_SEMI && $this->leg) ? "{$label} · Rodada {$this->leg}" : $label;
     }
 
     /** Vencedor do jogo (nos pénaltis, se empatou). null se ainda não foi jogado ou não há vencedor. */

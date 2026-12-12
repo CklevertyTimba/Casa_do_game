@@ -35,7 +35,10 @@
                    {{ old('playoffs_enabled', $season->playoffs_enabled) ? 'checked' : '' }}
                    @disabled($season->regular_ended_at)>
             <label for="playoffs_enabled" class="form-check-label fw-semibold">Mata-mata no fim da temporada</label>
-            
+            <div class="form-text">
+                Os 8 melhores da tabela disputam quartos de final, semi-finais (2 rodadas) e final, com sorteio.
+                Depois da final a temporada encerra sozinha. Desligado, tudo funciona como antes.
+            </div>
         </div>
         <label for="prize" class="form-label mt-2 mb-1">Prémio da final (opcional)</label>
         <input type="text" id="prize" name="prize" class="form-control" maxlength="120"

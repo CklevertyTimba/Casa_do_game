@@ -1,0 +1,20 @@
+/* Diagrama do mata-mata (Classificação e TV) */
+.bk-dark { background: linear-gradient(#0F2240, #0A1628); border-radius: 16px; padding: 10px 10px 14px; color: #EAF1FB; }
+.bk-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+.bk-dark .bk-svg { max-width: 920px; }
+.bk-ties { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+@media (max-width: 575.98px) { .bk-ties { grid-template-columns: 1fr; } }
+.bk-tie { background: #12294A; border: 1px solid #1B3156; border-radius: 12px; padding: 10px 12px; color: #EAF1FB; min-width: 0; }
+.bk-tie-title { font-size: .72em; letter-spacing: .06em; color: #8FA3BF; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+.bk-tie-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-weight: 700; }
+.bk-tie-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-tie-row.win { color: #22C55E; }
+.bk-tie-row.tbd { color: #8FA3BF; font-style: italic; font-weight: 500; }
+.bk-legs { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82em; color: #8FA3BF; margin-top: 6px; }
+.bk-legs b { color: #EAF1FB; }
+.bk-pens { font-size: .82em; color: #F5B301; margin-top: 4px; }
+
+@media (max-width: 575.98px) {
+    .bk-card .card-body { padding: .5rem; }
+    .bk-dark { padding: 6px 2px 10px; border-radius: 12px; }
+}

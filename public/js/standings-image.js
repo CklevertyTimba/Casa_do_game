@@ -145,8 +145,7 @@
             rows.forEach(function (r, i) {
                 var y = CARD_TOP + HEAD_H + i * ROW_H, cy = y + ROW_H / 2;
                 var zone = null;
-                if (data.playoffs && r.position === 1) { zone = C.gold; }
-                else if (data.playoffs && r.position >= 2 && r.position <= 5) { zone = C.sky; }
+                if (data.playoffs && r.position <= 8) { zone = C.sky; }
 
                 ctx.fillStyle = i % 2 === 0 ? C.row : C.card;
                 rrect(ctx, 52, y + 5, 976, ROW_H - 10, 14); ctx.fill();
@@ -189,10 +188,8 @@
             // rodapé
             var fy = CARD_TOP + tableH + 52;
             if (legend) {
-                ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(52, fy, 7, 0, Math.PI * 2); ctx.fill();
-                txt(ctx, 'Final directa', 68, fy + 1, '500 20px ' + FONT, C.muted);
-                ctx.fillStyle = C.sky; ctx.beginPath(); ctx.arc(232, fy, 7, 0, Math.PI * 2); ctx.fill();
-                txt(ctx, 'Mata-mata', 248, fy + 1, '500 20px ' + FONT, C.muted);
+                ctx.fillStyle = C.sky; ctx.beginPath(); ctx.arc(52, fy, 7, 0, Math.PI * 2); ctx.fill();
+                txt(ctx, 'Mata-mata (8 primeiros)', 68, fy + 1, '500 20px ' + FONT, C.muted);
             }
             txt(ctx, 'Casa do Game', 52, fy + 44, '700 20px ' + FONT, C.accent);
             txt(ctx, String(data.link || '').replace(/^https?:\/\//, ''), W - 52, fy + 44, '500 20px ' + FONT, C.muted, 'right');

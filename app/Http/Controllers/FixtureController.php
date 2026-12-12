@@ -88,8 +88,15 @@ class FixtureController extends Controller
                     ->with('error', 'Não dá para alterar este resultado: a fase seguinte já foi jogada.');
             }
 
+            $hint = $this->playoffs->penHint($fixture);
+
+            if ($hint['blocked']) {
+                return redirect()->route('fixtures.index', ['season' => $fixture->season_id])->with('error', $hint['blocked']);
+            }
+
             return view('fixtures.edit-knockout', [
                 'fixture' => $fixture->load(['season', 'homePlayer', 'awayPlayer']),
+                'hint'    => $hint,
             ]);
         }
 
@@ -157,7 +164,7 @@ class FixtureController extends Controller
             ->with('success', 'Jogo apagado.');
     }
 
-    /** Resultado de um jogo do mata-mata: tem de haver vencedor (pénaltis se empatar). */
+    /** Resultado de um jogo do mata-mata (pénaltis quando é preciso um vencedor). */
     private function updateKnockout(Request $request, Fixture $fixture): RedirectResponse
     {
         $season = $fixture->season;
@@ -171,6 +178,12 @@ class FixtureController extends Controller
             return $back->with('error', 'Não dá para alterar este resultado: a fase seguinte já foi jogada.');
         }
 
+        $hint = $this->playoffs->penHint($fixture);
+
+        if ($hint['blocked']) {
+            return $back->with('error', $hint['blocked']);
+        }
+
         $data = $request->validate([
             'home_score' => ['required', 'integer', 'min:0', 'max:99'],
             'away_score' => ['required', 'integer', 'min:0', 'max:99'],
@@ -181,13 +194,15 @@ class FixtureController extends Controller
             'away_score.required' => 'Escreve os golos dos dois jogadores.',
         ]);
 
-        if ((int) $data['home_score'] === (int) $data['away_score']) {
+        if ($this->playoffs->pensNeeded($fixture, (int) $data['home_score'], (int) $data['away_score'])) {
             $homePens = $data['home_pens'] ?? null;
             $awayPens = $data['away_pens'] ?? null;
 
             if ($homePens === null || $awayPens === null || (int) $homePens === (int) $awayPens) {
                 return back()->withInput()->withErrors([
-                    'home_pens' => 'Empate no mata-mata: regista os pénaltis (tem de haver um vencedor).',
+                    'home_pens' => $fixture->stage === Fixture::STAGE_SEMI
+                        ? 'Os pontos das duas rodadas ficam iguais: regista os pénaltis (tem de haver um vencedor).'
+                        : 'Empate no mata-mata: regista os pénaltis (tem de haver um vencedor).',
                 ]);
             }
         } else {
@@ -207,9 +222,20 @@ class FixtureController extends Controller
         $this->playoffs->advance($season);
         $season->refresh();
 
-        return $back->with('success', $season->isClosed()
-            ? 'Final registada! A temporada encerrou e já tem campeão.'
-            : 'Resultado guardado.');
+        if ($season->isClosed()) {
+            return $back->with('success', 'Final registada! A temporada encerrou e já tem campeão.');
+        }
+
+        // Corrigir a rodada 1 depois de a rodada 2 estar jogada pode deixar os pontos iguais sem pénaltis.
+        if ($fixture->stage === Fixture::STAGE_SEMI) {
+            $tie = $this->playoffs->tieResult($season->fixtures()->where('stage', Fixture::STAGE_SEMI)->where('slot', $fixture->slot)->get());
+
+            if ($tie['played'] === 2 && ! $tie['winner']) {
+                return $back->with('error', 'Os pontos das duas rodadas ficaram iguais: abre a rodada 2 desta semi-final e regista os pénaltis.');
+            }
+        }
+
+        return $back->with('success', 'Resultado guardado.');
     }
 
     private function frozenResponse(Season $season): RedirectResponse

@@ -191,13 +191,13 @@ class SeasonController extends Controller
             return $back->with('error', 'Não é possível sortear o mata-mata neste momento.');
         }
 
-        if ($season->qualifiers()->count() < 2) {
-            return $back->with('error', 'Não há jogadores suficientes para um mata-mata (são precisos pelo menos 2). Cancela o mata-mata para encerrar a temporada.');
+        if ($season->qualifiers()->count() < PlayoffService::MIN_PLAYERS) {
+            return $back->with('error', 'O mata-mata precisa de pelo menos 4 jogadores qualificados. Cancela o mata-mata para encerrar a temporada.');
         }
 
         $playoffs->draw($season);
 
-        return $back->with('success', 'Mata-mata sorteado! Os jogos da rodada 1 já estão criados em Jogos.');
+        return $back->with('success', 'Mata-mata sorteado! Os jogos dos quartos de final já estão criados em Jogos.');
     }
 
     public function redrawPlayoffs(Season $season, PlayoffService $playoffs): RedirectResponse

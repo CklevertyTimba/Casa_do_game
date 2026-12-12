@@ -1,11 +1,13 @@
-/* Ecrã de TV: sorteio, mata-mata, final e campeão. Liga-se ao render() da TV e cobre a classificação quando há mata-mata. */
+/* Ecrã de TV do mata-mata (8 jogadores): sorteio, quartos, semi-finais, finalistas e campeão.
+   Liga-se ao render() da TV e cobre a classificação enquanto há mata-mata. O diagrama vem de bracket.js. */
 (function () {
     'use strict';
 
     var root = document.getElementById('po');
-    if (!root) { return; }
+    var B = window.CasaBracket;
+    if (!root || !B) { return; }
 
-    var T = window.POTiming || { start: 1200, step: 1700, end: 4000 };
+    var T = window.POTiming || { start: 1200, step: 1100, end: 4000 };
     var esc = function (s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -25,64 +27,28 @@
         return '<div class="po-head"><span>' + esc(title) + '</span><span class="po-status">' + esc(status) + '</span></div>';
     }
 
-    function sideBox(s) {
-        var cls = 'po-box' + (s.win === true ? ' win' : '') + (s.win === false ? ' lose' : '') + (s.tbd ? ' tbd' : '');
-        return '<div class="' + cls + '"><div class="po-who">' +
-            (s.seed ? '<span class="po-seed">' + s.seed + '.º</span>' : '') +
-            '<span class="po-name">' + esc(s.name) + '</span></div>' +
-            '<span class="po-score">' + (s.score == null ? '–' : s.score) + '</span></div>';
+    function wrap(svg) { return '<div class="po-svg">' + svg + '</div>'; }
+
+    // ---------- Tela 1: quartos ----------
+    function quartersHtml(p) {
+        return head('QUARTOS DE FINAL', 'AO VIVO') + wrap(B.svg(p.bracket, 'full', p.trophy_url));
     }
 
-    function match(m) {
-        return '<div class="po-match"><div class="po-tag">' + esc(m.label) + (m.pens ? ' · pén. ' + esc(m.pens) : '') + '</div>' +
-            sideBox(m.home) + sideBox(m.away) + '</div>';
+    // ---------- Tela 2: semi-finais ----------
+    function semisHtml(p) {
+        return head('SEMI-FINAIS', 'AO VIVO') + wrap(B.svg(p.bracket, 'semis', p.trophy_url)) +
+            '<div class="po-ties">' + B.tiesHtml(p.bracket) + '</div>';
     }
 
-    function round(p, key) {
-        for (var i = 0; i < p.rounds.length; i++) { if (p.rounds[i].key === key) { return p.rounds[i]; } }
-        return null;
+    // ---------- Tela 3: os dois finalistas ----------
+    function finalistsHtml(p) {
+        var played = p.bracket.final.played;
+        return head('A FINAL', played ? 'TERMINADA' : 'A AGUARDAR RESULTADO') + wrap(B.svg(p.bracket, 'finalists', p.trophy_url)) +
+            (p.prize ? '<div class="po-prize po-center">Prémio: ' + esc(p.prize) + '</div>' : '') +
+            (p.bracket.final.pens ? '<div class="po-note">Pénaltis ' + esc(p.bracket.final.pens) + '</div>' : '');
     }
 
-    // ---------- Mata-mata ----------
-    function bracketHtml(p) {
-        var r1 = round(p, 'r1'), semi = round(p, 'semi'), fin = round(p, 'final');
-        var f = fin ? fin.matches[0] : null;
-        var semiMatch = semi ? semi.matches[0] : null;
-        var semiReady = semiMatch && !semiMatch.home.tbd && !semiMatch.away.tbd;
-        var body;
-
-        if (p.k === 4 && r1 && r1.matches.length === 2 && semiMatch) {
-            body = '<div class="po-bracket"><div class="po-col">' + match(r1.matches[0]) + '</div>' +
-                '<div class="po-center">' + match(semiMatch) + '</div>' +
-                '<div class="po-col">' + match(r1.matches[1]) + '</div></div>';
-        } else {
-            body = '<div class="po-bracket po-generic">' + p.rounds.filter(function (r) { return r.key !== 'final'; }).map(function (r) {
-                return '<div class="po-col"><div class="po-tag">' + esc(r.title) + '</div>' + r.matches.map(match).join('') + '</div>';
-            }).join('') + '</div>';
-        }
-
-        var waiting = f ? (f.away.tbd ? 'à espera do vencedor da meia-final' : esc(f.home.name) + ' espera ' + esc(f.away.name)) : '';
-        var strip = f ? '<div class="po-strip"><div><div class="po-tag gold">1.º LUGAR</div><div class="po-bigname">' + esc(f.home.name) +
-            '</div></div><div class="po-sub">' + waiting + '</div></div>' : '';
-
-        return head(p.k === 4 ? (semiReady ? 'MATA-MATA · RODADA 2 DE 2' : 'MATA-MATA · RODADA 1 DE 2') : 'MATA-MATA', 'AO VIVO') + body + strip;
-    }
-
-    // ---------- Final ----------
-    function finalHtml(p) {
-        var fin = round(p, 'final'), f = fin ? fin.matches[0] : null;
-        if (!f) { return ''; }
-        var played = f.home.score != null;
-        var score = function (s) { return played ? '<div class="po-bigscore' + (s.win ? ' win' : '') + '">' + s.score + '</div>' : ''; };
-        return head('A FINAL', played ? 'TERMINADA' : 'A AGUARDAR RESULTADO') +
-            '<div class="po-final">' +
-            '<div class="po-big gold"><div class="po-tag gold">1.º LUGAR</div><div class="po-bigname">' + esc(f.home.name) + '</div><div class="po-sub">directo à final</div>' + score(f.home) + '</div>' +
-            '<div class="po-big"><div class="po-tag gold">PRÉMIO</div><div class="po-trophy">' + (p.trophy || '') + '</div><div class="po-bigname">' + esc(p.prize || 'Troféu') + '</div></div>' +
-            '<div class="po-big win"><div class="po-tag green">VENCEDOR DO MATA-MATA</div><div class="po-bigname">' + esc(f.away.name) + '</div><div class="po-sub">venceu a meia-final</div>' + score(f.away) + '</div>' +
-            '</div>' + (f.pens ? '<div class="po-note">Pénaltis ' + esc(f.pens) + '</div>' : '');
-    }
-
-    // ---------- Campeão ----------
+    // ---------- Tela 4: campeão ----------
     function confetti() {
         var colors = ['#F5B301', '#22C55E', '#60A5FA', '#F43F5E', '#EAF1FB'], out = '', seed = 7;
         for (var i = 0; i < 70; i++) {
@@ -94,24 +60,30 @@
     }
 
     function championHtml(p) {
-        var fin = round(p, 'final'), f = fin ? fin.matches[0] : null;
-        var line = f ? esc(f.home.name) + ' ' + f.home.score + ' – ' + f.away.score + ' ' + esc(f.away.name) + (f.pens ? ' (pén. ' + esc(f.pens) + ')' : '') : '';
+        var b = p.bracket, name = b.champion ? b.champion.name : '—';
         return confetti() + head('CAMPEÃO DA TEMPORADA', '') +
-            '<div class="po-champ"><div class="po-trophy big">' + (p.trophy || '') + '</div><div class="po-champname">' + esc(p.champion) + '</div>' +
-            '<div class="po-sub gold">Campeão da temporada</div>' + (line ? '<div class="po-sub">Final: ' + line + '</div>' : '') +
+            '<div class="po-champ"><img class="po-trophy-img" src="' + esc(p.trophy_url) + '" alt="">' +
+            '<div class="po-champname">' + esc(name) + '</div><div class="po-sub gold">Campeão</div>' +
+            (b.final_text ? '<div class="po-sub">' + esc(b.final_text) + '</div>' : '') +
             (p.prize ? '<div class="po-prize">' + esc(p.prize) + '</div>' : '') + '</div>';
     }
 
-    // ---------- Sorteio ----------
+    // ---------- Sorteio: 8 cartas, 4 jogos ----------
     function drawHtml(p) {
         var cards = p.draw_order.map(function (c) {
-            return '<div class="po-card"><div class="po-face po-back"><span>' + c.seed + '.º</span><small>LUGAR</small></div>' +
-                '<div class="po-face po-front"><strong>' + esc(c.name) + '</strong><small>' + c.seed + '.º lugar</small></div></div>';
+            if (c.bye) {
+                return '<div class="po-card flip po-bye"><div class="po-face po-back"></div>' +
+                    '<div class="po-face po-front"><strong>Folga</strong><small>passa directo</small></div></div>';
+            }
+            return '<div class="po-card"><div class="po-face po-back"><span>' + c.seed + 'º</span><small>LUGAR</small></div>' +
+                '<div class="po-face po-front"><strong>' + esc(c.name) + '</strong><small>' + c.seed + 'º lugar</small></div></div>';
         });
-        var pair = function (label, a, b) {
-            return '<div class="po-pair"><div class="po-tag green">' + label + '</div><div class="po-pairrow">' + a + '<span class="po-x">×</span>' + b + '</div></div>';
-        };
-        return head('SORTEIO DO MATA-MATA', '') + '<div class="po-draw">' + pair('JOGO 1', cards[0], cards[1]) + pair('JOGO 2', cards[2], cards[3]) + '</div>';
+        var pairs = '';
+        for (var i = 0; i < 4; i++) {
+            pairs += '<div class="po-pair"><div class="po-tag green">JOGO ' + (i + 1) + '</div><div class="po-pairrow">' +
+                cards[2 * i] + '<span class="po-x">×</span>' + cards[2 * i + 1] + '</div></div>';
+        }
+        return head('SORTEIO DO MATA-MATA', '') + '<div class="po-draw">' + pairs + '</div>';
     }
 
     function startReveal(p) {
@@ -119,7 +91,7 @@
         root.innerHTML = drawHtml(p);
         lastHtml = '';
         root.classList.add('on');
-        var cards = root.querySelectorAll('.po-card'), i = 0;
+        var cards = root.querySelectorAll('.po-card:not(.po-bye)'), i = 0;
 
         function next() {
             if (!reveal) { return; }
@@ -142,7 +114,8 @@
     function hide() { root.classList.remove('on'); lastHtml = ''; root.innerHTML = ''; }
 
     function show(screen, p) {
-        var html = screen === 'bracket' ? bracketHtml(p) : screen === 'final' ? finalHtml(p) : screen === 'champion' ? championHtml(p) : '';
+        var html = screen === 'quarters' ? quartersHtml(p) : screen === 'semis' ? semisHtml(p)
+            : screen === 'finalists' ? finalistsHtml(p) : screen === 'champion' ? championHtml(p) : '';
         if (!html) { hide(); return; }
         if (html !== lastHtml) { root.innerHTML = html; lastHtml = html; }
         root.classList.add('on');
@@ -155,8 +128,7 @@
         if (reveal) { return; }                       // não interrompe o sorteio
         if (!p || !p.screen) { hide(); return; }
 
-        if (p.screen === 'bracket' && p.k === 4 && p.drawn_recent && p.draw_key && !seen[p.draw_key] &&
-            p.draw_order && p.draw_order.length === 4) {
+        if (p.screen === 'quarters' && p.drawn_recent && p.draw_key && !seen[p.draw_key] && p.draw_order && p.draw_order.length === 8) {
             startReveal(p);
             return;
         }
