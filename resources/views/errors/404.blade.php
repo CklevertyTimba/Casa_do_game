@@ -1,6 +1,13 @@
 @extends('errors.layout')
 
 @section('code', '404')
-@section('heading', 'Página não encontrada')
-@section('message', 'O endereço pode estar errado, ou esta casa de jogo já não existe.')
 
+@section('icon')
+    <i class="bi bi-controller"></i>
+@endsection
+
+@section('title', 'Página não encontrada')
+
+@section('message')
+Parece que esta página saiu do mapa ou já não existe.
+@endsection

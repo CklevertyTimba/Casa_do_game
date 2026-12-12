@@ -1,8 +1,18 @@
 @extends('errors.layout')
 
 @section('code', '419')
-@section('heading', 'A sessão expirou')
-@section('message', 'Esteve muito tempo parada. Volta atrás, recarrega a página e tenta outra vez.')
+
+@section('heading', 'Sessão Expirada')
+
+@section(
+    'message',
+    'Por motivos de segurança, a sua sessão expirou. Recarregue a página e tente novamente.'
+)
+
 @section('actions')
-    <a href="javascript:history.back()" class="btn btn-outline-secondary">Voltar atrás</a>
+<a href="javascript:history.back()"
+   class="btn btn-outline-light btn-home">
+    <i class="bi bi-arrow-left"></i>
+    Voltar
+</a>
 @endsection

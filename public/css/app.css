@@ -83,3 +83,25 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 /* Linhas da classificação clicáveis (abrem o histórico do jogador) */
 .row-link { cursor: pointer; }
 .row-link:hover .fw-semibold { text-decoration: underline; }
+
+
+.legal-page h2{
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    padding-left: 12px;
+    border-left: 4px solid #0d6efd;
+}
+
+.legal-page p{
+    line-height: 1.8;
+}
+
+.legal-page li{
+    margin-bottom: .5rem;
+}
+
+.legal-page .card{
+    border-radius: 16px;
+}

@@ -1,6 +1,14 @@
 @extends('errors.layout')
 
 @section('code', '403')
-@section('heading', 'Casa suspensa')
-@section('message', 'A sua casa foi suspensa, entre em contacto com o admin para legalizar o acesso')
 
+@section('icon')
+    <i class="bi bi-shield-lock"></i>
+@endsection
+
+@section('title', 'Acesso restrito')
+
+@section('message')
+ooops! acho alguem tem pendentes.
+Não tem permissão para entrar nesta área.
+@endsection
