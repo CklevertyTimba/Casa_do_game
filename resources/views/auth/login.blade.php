@@ -3,13 +3,15 @@
 @section('title', 'Entrar')
 
 @section('content')
-
+     
     <div class="row justify-content-center">
         <div class="col-12 col-sm-10 col-md-6 col-lg-4">
             <div class="card shadow-sm">
                 <div class="card-body p-4">
                     <div class="text-center mb-3">
-                        <x-brand-mark :size="56" />
+
+                       <img src="{{ asset('images/u.png') }}" alt="k" width="90" >
+
                         <div class="fw-bold mt-2">Casa do Game</div>
                     </div>
                     <h1 class="h4 mb-1 text-center">Entrar</h1>

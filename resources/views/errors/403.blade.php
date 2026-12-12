@@ -1,6 +1,6 @@
 @extends('errors.layout')
 
 @section('code', '403')
-@section('heading', 'Não tens permissão')
-@section('message', 'Esta página é só para quem gere esta casa de jogo. Se achas que devias ter acesso, fala com o dono da casa.')
+@section('heading', 'Casa suspensa')
+@section('message', 'A sua casa foi suspensa, entre em contacto com o admin para legalizar o acesso')
 

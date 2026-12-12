@@ -8,7 +8,7 @@
             <div class="card shadow-sm">
                 <div class="card-body p-4">
                     <div class="text-center mb-3">
-                        <x-brand-mark :size="56" />
+                       <img src="{{ asset('images/u.png') }}" alt="k" width="90" >
                     </div>
                     <h1 class="h4 mb-1 text-center">Criar a minha casa de jogo</h1>
 
@@ -67,7 +67,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="email" class="form-label">Email * (vamos enviar-te um link para o confirmares)</label>
+                                <label for="email" class="form-label">Email * </label>
                                 <input type="email" id="email" name="email" class="form-control"
                                        value="{{ old('email') }}" autocomplete="username" required>
                             </div>

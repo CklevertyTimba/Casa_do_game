@@ -17,7 +17,7 @@
 
 <aside class="pf-sidebar" id="pfSidebar">
     <div class="pf-brand">
-        <x-brand-mark :size="38" />
+        <img src="{{ asset('images/u.png') }}" alt="k" width="35" >
         <div>
             <div class="pf-brand-name">Casa do Game</div>
             <div class="pf-brand-sub">Plataforma</div>

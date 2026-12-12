@@ -35,7 +35,7 @@
             @if ($brandLogo = \App\Support\Icons::url('ball'))
                 <img src="{{ $brandLogo }}" alt="" width="32" height="32" style="object-fit: contain;">
             @else
-                <x-brand-mark :size="34" />
+                 <img src="{{ asset('images/u.png') }}" alt="k" width="35" >
             @endif
             <span>{{ $house?->name ?? 'Casa do Game' }}</span>
         </a>
@@ -153,6 +153,9 @@
     <footer class="text-center small text-muted py-4">
         <a href="{{ route('legal.terms') }}" class="text-muted">Termos</a> ·
         <a href="{{ route('legal.privacy') }}" class="text-muted">Privacidade</a>
+        © {{ date('Y') }} Casa do game.
+            Versão 1.0.0 | Todos os direitos reservados. <br>
+            Desenvolvido por Ckleverty Timba
     </footer>
 </body>
 </html>
